@@ -1,0 +1,38 @@
+{% extends "merchant_base.html" %}
+{% block head_extra %}<meta http-equiv="refresh" content="10">{% endblock %}
+{% block content %}
+<div class="row">
+  <h2>{{ merchant.name }}</h2>
+  <form method="post" action="{{ url_for('merchant_open') }}">
+    <span class="badge {{ 'open' if merchant.is_open else 'closed' }}">{{ 'Accepting orders' if merchant.is_open else 'Orders paused' }}</span>
+    <input type="hidden" name="is_open" value="{{ '0' if merchant.is_open else '1' }}">
+    <button class="secondary" type="submit">{{ 'Pause orders' if merchant.is_open else 'Resume orders' }}</button>
+  </form>
+</div>
+<p class="muted">This page refreshes every 10 seconds.</p>
+{% for o in orders %}
+  <div class="card">
+    <div class="row">
+      <strong>#{{ o.id }} · {{ o.student_name }} <span class="muted">({{ o.student_number }})</span></strong>
+      <span class="badge {{ o.status }}">{{ o.status }}</span>
+    </div>
+    <div class="muted">Pickup {{ o.pickup_time }} · ₱{{ '%.2f'|format(o.total) }}</div>
+    <ul>
+      {% for i in o["items"] %}
+        <li>{{ i.qty }} × {{ i.name }}{% if i.options_text %} <span class="muted">({{ i.options_text }})</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    <div class="row" style="justify-content: flex-start">
+      {% for status, label, css in next_steps.get(o.status, []) %}
+        <form method="post" action="{{ url_for('merchant_order_status', order_id=o.id) }}"
+              {% if status == 'cancelled' %}onsubmit="return confirm('Cancel this order? The student will see it as cancelled.')"{% endif %}>
+          <input type="hidden" name="status" value="{{ status }}">
+          <button class="{{ css }}" type="submit">{{ label }}</button>
+        </form>
+      {% endfor %}
+    </div>
+  </div>
+{% else %}
+  <p class="muted">No orders yet.</p>
+{% endfor %}
+{% endblock %}

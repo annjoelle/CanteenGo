@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block head_extra %}<meta http-equiv="refresh" content="10">{% endblock %}
+{% block content %}
+<h2>My orders</h2>
+<p class="muted">This page refreshes every 10 seconds.</p>
+{% for o in orders %}
+  <div class="card">
+    <div class="row"><strong>#{{ o.id }} · {{ o.merchant_name }}</strong><span class="badge {{ o.status }}">{{ o.status }}</span></div>
+    <div class="muted">Pickup {{ o.pickup_time }} · ₱{{ '%.2f'|format(o.total) }}</div>
+    <ul>
+      {% for i in o["items"] %}
+        <li>{{ i.qty }} × {{ i.name }}{% if i.options_text %} <span class="muted">({{ i.options_text }})</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% if o.status == 'pending' %}
+      <form method="post" action="{{ url_for('cancel_order', order_id=o.id) }}" onsubmit="return confirm('Cancel this order?')">
+        <button class="danger" type="submit">Cancel order</button>
+      </form>
+    {% endif %}
+  </div>
+{% else %}
+  <p class="muted">You have no orders yet. <a href="{{ url_for('stall_list') }}">Browse the menu</a>.</p>
+{% endfor %}
+{% endblock %}

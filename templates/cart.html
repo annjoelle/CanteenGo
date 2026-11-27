@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Your cart</h2>
+{% if not display %}
+  <p class="muted">Your cart is empty. <a href="{{ url_for('stall_list') }}">Browse the menu</a>.</p>
+{% else %}
+  <p class="muted">Ordering from <strong>{{ merchant.name }}</strong></p>
+  {% for line in display %}
+    <div class="card row">
+      <div>
+        <strong>{{ line.name }}</strong>
+        {% if line.options_text %}<div class="muted">{{ line.options_text }}</div>{% endif %}
+        <div class="muted">₱{{ '%.2f'|format(line.unit_price) }} each</div>
+        {% if line.problem %}<div class="problem">{{ line.problem }}</div>{% endif %}
+      </div>
+      <form method="post" action="{{ url_for('cart_update') }}" class="qty">
+        <input type="hidden" name="index" value="{{ line.index }}">
+        <button class="secondary" name="action" value="dec" aria-label="Remove one">−</button>
+        <span>{{ line.qty }}</span>
+        <button class="secondary" name="action" value="inc" aria-label="Add one">+</button>
+        <button class="secondary" name="action" value="remove" aria-label="Remove this item">✕</button>
+      </form>
+    </div>
+  {% endfor %}
+  <p><strong>Total: ₱{{ '%.2f'|format(total) }}</strong> <span class="muted">(pay the merchant directly at pickup)</span></p>
+  {% if not current_student %}
+    <div class="card">
+      <p>Log in to place your order. Your cart will be waiting.</p>
+      <a class="btn" href="{{ url_for('student_login', next=url_for('cart')) }}">Log in</a>
+      <a class="btn secondary" href="{{ url_for('student_signup', next=url_for('cart')) }}">Create an account</a>
+    </div>
+  {% else %}
+    <form method="post" action="{{ url_for('checkout') }}" class="card">
+      <p class="muted">Ordering as <strong>{{ current_student.name }}</strong> ({{ current_student.student_number }})</p>
+      <label for="ptime">Pickup time (07:00–18:00)</label>
+      <input id="ptime" name="pickup_time" type="time" required min="07:00" max="18:00" value="{{ suggested_time }}">
+      <p class="muted">You can cancel only while the order is still "pending".</p>
+      <button type="submit" {{ 'disabled' if has_problem }}>Place order</button>
+      {% if has_problem %}<span class="problem">Remove the items marked above to continue.</span>{% endif %}
+    </form>
+  {% endif %}
+{% endif %}
+{% endblock %}

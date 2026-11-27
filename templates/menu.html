@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ merchant.name }} · CanteenGo{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('stall_list') }}">← All stalls</a></p>
+<h2>{{ merchant.name }} <span class="badge {{ 'open' if merchant.is_open else 'closed' }}">{{ 'Open' if merchant.is_open else 'Closed' }}</span></h2>
+{% if merchant.location_note %}<p class="muted">{{ merchant.location_note }}</p>{% endif %}
+{% if other_stall_in_cart %}
+  <p class="muted">Your cart has items from another stall. Adding here will replace them.</p>
+{% endif %}
+{% for item in items %}
+  <form method="post" action="{{ url_for('cart_add') }}" class="card {{ '' if item.available else 'sold-out' }}">
+    <input type="hidden" name="menu_item_id" value="{{ item.id }}">
+    <div class="row">
+      <div>
+        <strong>{{ item.name }}</strong>
+        <div class="muted">₱{{ '%.2f'|format(item.price) }}{% if not item.available %} · Sold out{% endif %}</div>
+      </div>
+      <button type="submit" {{ '' if item.available and merchant.is_open else 'disabled' }}>Add</button>
+    </div>
+    {% for g in item.groups if g.options %}
+      <fieldset>
+        <legend>{{ g.name }} <span class="muted">{{ 'choose one' if g.kind == 'single' else 'optional, choose any' }}</span></legend>
+        {% for o in g.options %}
+          <label class="choice">
+            <input type="{{ 'radio' if g.kind == 'single' else 'checkbox' }}" name="group_{{ g.id }}" value="{{ o.id }}"
+                   {{ 'required' if g.kind == 'single' }}>
+            {{ o.name }}{% if o.price_delta %} <span class="muted">(+₱{{ '%.2f'|format(o.price_delta) }})</span>{% endif %}
+          </label>
+        {% endfor %}
+      </fieldset>
+    {% endfor %}
+  </form>
+{% else %}
+  <p class="muted">This stall has no products yet.</p>
+{% endfor %}
+{% endblock %}

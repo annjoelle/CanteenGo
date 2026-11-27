@@ -1,0 +1,21 @@
+{% extends "merchant_base.html" %}
+{% block content %}
+<h2>Stall settings</h2>
+<form method="post" class="card">
+  <label for="name">Stall name</label>
+  <input id="name" name="name" required maxlength="60" value="{{ merchant.name }}">
+  <label for="category">Category</label>
+  <input id="category" name="category" required maxlength="30" value="{{ merchant.category }}">
+  <label for="location_note">Where is your stall? (shown to students)</label>
+  <input id="location_note" name="location_note" maxlength="100" value="{{ merchant.location_note }}">
+  <div class="grid">
+    <div><label for="map_x">Map column (0–{{ grid_max }})</label>
+      <input id="map_x" name="map_x" inputmode="numeric" value="{{ '' if merchant.map_x is none else merchant.map_x }}"></div>
+    <div><label for="map_y">Map row (0–{{ grid_max }})</label>
+      <input id="map_y" name="map_y" inputmode="numeric" value="{{ '' if merchant.map_y is none else merchant.map_y }}"></div>
+  </div>
+  <p class="muted">Column and row place your stall on the student map (0,0 is the top-left). Leave both empty to stay off the map. Two stalls cannot share a spot.</p>
+  <p class="muted">Login email: {{ merchant.email }}</p>
+  <p><button type="submit">Save</button></p>
+</form>
+{% endblock %}

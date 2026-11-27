@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block header_suffix %} · Merchant{% endblock %}
+{% block nav %}
+  {% if current_merchant_name %}
+    <a href="{{ url_for('merchant_dashboard') }}" class="{{ 'active' if request.endpoint == 'merchant_dashboard' }}">Orders</a>
+    <a href="{{ url_for('merchant_products') }}" class="{{ 'active' if request.endpoint in ('merchant_products', 'merchant_product_edit') }}">Products</a>
+    <a href="{{ url_for('merchant_settings') }}" class="{{ 'active' if request.endpoint == 'merchant_settings' }}">Stall settings</a>
+  {% endif %}
+  <a href="{{ url_for('map_page') }}">Student view</a>
+  {% if current_merchant_name %}<a href="{{ url_for('merchant_logout') }}">Log out</a>{% endif %}
+{% endblock %}

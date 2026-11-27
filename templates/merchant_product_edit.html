@@ -1,0 +1,62 @@
+{% extends "merchant_base.html" %}
+{% block content %}
+<p><a href="{{ url_for('merchant_products') }}">← All products</a></p>
+<h2>Edit {{ item.name }}</h2>
+<form method="post" class="card">
+  <div class="grid">
+    <div><label for="pname">Name</label><input id="pname" name="name" required maxlength="60" value="{{ item.name }}"></div>
+    <div><label for="pprice">Price (₱)</label><input id="pprice" name="price" required inputmode="decimal" value="{{ '%.2f'|format(item.price) }}"></div>
+    <div><label for="pcat">Category</label><input id="pcat" name="category" required maxlength="30" value="{{ item.category }}"></div>
+  </div>
+  <p><button type="submit">Save product</button></p>
+</form>
+
+<h3>Variations</h3>
+<p class="muted">Use variations for things like size or add-ons. "Choose one" groups are required (e.g. Size). "Choose any" groups are optional (e.g. Add-ons). An option's extra price is added to the product price.</p>
+
+{% for g in item.groups %}
+  <div class="card">
+    <div class="row">
+      <strong>{{ g.name }} <span class="muted">· {{ 'students choose one' if g.kind == 'single' else 'students may choose any' }}</span></strong>
+      <form method="post" action="{{ url_for('merchant_group_delete', group_id=g.id) }}"
+            onsubmit="return confirm('Delete the whole group {{ g.name|e }} and its options?')">
+        <button class="danger" type="submit">Delete group</button>
+      </form>
+    </div>
+    <ul class="plain">
+      {% for o in g.options %}
+        <li class="row">
+          <span>{{ o.name }} <span class="muted">{{ '(+₱%.2f)'|format(o.price_delta) if o.price_delta else '(no extra charge)' }}</span></span>
+          <form method="post" action="{{ url_for('merchant_option_delete', option_id=o.id) }}">
+            <button class="secondary" type="submit" aria-label="Delete option {{ o.name }}">Delete</button>
+          </form>
+        </li>
+      {% else %}
+        <li class="muted">No options yet. Add at least one below.</li>
+      {% endfor %}
+    </ul>
+    {% if g.options|length < max_options %}
+      <form method="post" action="{{ url_for('merchant_option_add', group_id=g.id) }}" class="grid">
+        <div><label>Option name</label><input name="name" required maxlength="40" placeholder="e.g. Large"></div>
+        <div><label>Extra price (₱)</label><input name="price_delta" inputmode="decimal" placeholder="0"></div>
+        <div style="align-self: end"><button type="submit">Add option</button></div>
+      </form>
+    {% endif %}
+  </div>
+{% endfor %}
+
+{% if item.groups|length < max_groups %}
+  <form method="post" action="{{ url_for('merchant_group_add', item_id=item.id) }}" class="card">
+    <strong>Add a variation group</strong>
+    <div class="grid">
+      <div><label for="gname">Group name</label><input id="gname" name="name" required maxlength="40" placeholder="e.g. Size"></div>
+      <div><label for="gkind">Students…</label>
+        <select id="gkind" name="kind">
+          <option value="single">choose exactly one (required)</option>
+          <option value="multiple">choose any number (optional)</option>
+        </select></div>
+    </div>
+    <p><button type="submit">Add group</button></p>
+  </form>
+{% endif %}
+{% endblock %}

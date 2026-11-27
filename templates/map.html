@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Canteen map</h2>
+{% if placed %}
+<p class="muted">Tap a stall to see its menu. (Sample layout, not the real floor plan.)</p>
+<div class="map">
+  {% for m in placed %}
+    <a class="stall {{ '' if m.is_open else 'closed' }}" style="left: {{ m.left }}%; top: {{ m.top }}%"
+       href="{{ url_for('menu', merchant_id=m.id) }}">
+      <strong>{{ m.name }}</strong><br><span class="muted">{{ m.category }} · {{ 'Open' if m.is_open else 'Closed' }}</span>
+    </a>
+  {% endfor %}
+  <div class="legend">Entrance ↓</div>
+</div>
+{% else %}
+<p class="muted">No stalls have been placed on the map yet.</p>
+{% endif %}
+{% if unplaced %}
+  <h3>Stalls not on the map yet</h3>
+  <div class="grid">
+    {% for m in unplaced %}
+      <div class="card">
+        <strong>{{ m.name }}</strong>
+        <div class="muted">{{ m.category }}{% if m.location_note %} · {{ m.location_note }}{% endif %}</div>
+        <p><a class="btn" href="{{ url_for('menu', merchant_id=m.id) }}">View menu</a></p>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "merchant_base.html" %}
+{% block content %}
+<h2>Create a merchant account</h2>
+<form method="post" class="card">
+  <label for="stall_name">Stall name</label>
+  <input id="stall_name" name="stall_name" required maxlength="60" value="{{ form.get('stall_name', '') }}">
+  <label for="category">Category (e.g. Rice Meals, Drinks)</label>
+  <input id="category" name="category" required maxlength="30" value="{{ form.get('category', '') }}">
+  <label for="location_note">Where is your stall? (optional)</label>
+  <input id="location_note" name="location_note" maxlength="100" value="{{ form.get('location_note', '') }}" placeholder="e.g. Canteen 2, near the entrance">
+  <label for="email">Email</label>
+  <input id="email" name="email" type="email" required maxlength="100" value="{{ form.get('email', '') }}" autocomplete="email">
+  <label for="password">Password (at least 8 characters)</label>
+  <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
+  <label for="confirm">Repeat password</label>
+  <input id="confirm" name="confirm" type="password" required minlength="8" autocomplete="new-password">
+  <label for="signup_code">Merchant sign-up code</label>
+  <input id="signup_code" name="signup_code" required autocomplete="off">
+  <p class="muted">Ask the CanteenGo team for the sign-up code. It keeps strangers from creating stalls.</p>
+  <p><button type="submit">Create account</button></p>
+  <p class="muted">Already registered? <a href="{{ url_for('merchant_login') }}">Log in</a>.</p>
+</form>
+{% endblock %}

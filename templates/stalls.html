@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Choose a stall</h2>
+<div class="grid">
+  {% for m in merchants %}
+    <div class="card">
+      <div class="row"><strong>{{ m.name }}</strong>
+        <span class="badge {{ 'open' if m.is_open else 'closed' }}">{{ 'Open' if m.is_open else 'Closed' }}</span></div>
+      <div class="muted">{{ m.category }}{% if m.location_note %} · {{ m.location_note }}{% endif %}</div>
+      <p><a class="btn" href="{{ url_for('menu', merchant_id=m.id) }}">View menu</a></p>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

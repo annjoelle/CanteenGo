@@ -1,0 +1,37 @@
+{% extends "merchant_base.html" %}
+{% block content %}
+<h2>Products</h2>
+<form method="post" action="{{ url_for('merchant_product_add') }}" class="card">
+  <strong>Add a product</strong>
+  <div class="grid">
+    <div><label for="pname">Name</label><input id="pname" name="name" required maxlength="60"></div>
+    <div><label for="pprice">Price (₱)</label><input id="pprice" name="price" required inputmode="decimal" placeholder="65.00"></div>
+    <div><label for="pcat">Category</label><input id="pcat" name="category" required maxlength="30" placeholder="{{ merchant.category }}" value="{{ merchant.category }}"></div>
+  </div>
+  <p><button type="submit">Add product</button> <span class="muted">You can add variations (size, add-ons…) after saving.</span></p>
+</form>
+
+{% for item in items %}
+  <div class="card row">
+    <div>
+      <strong>{{ item.name }}</strong>
+      <div class="muted">₱{{ '%.2f'|format(item.price) }} · {{ item.category }}</div>
+      {% if item.groups %}<div class="muted">Variations: {% for g in item.groups %}{{ g.name }} ({{ g.options|length }}){{ ', ' if not loop.last }}{% endfor %}</div>{% endif %}
+    </div>
+    <div class="row">
+      <form method="post" action="{{ url_for('merchant_product_availability', item_id=item.id) }}">
+        <input type="hidden" name="available" value="{{ '0' if item.available else '1' }}">
+        <span class="badge {{ 'open' if item.available else 'closed' }}">{{ 'Available' if item.available else 'Sold out' }}</span>
+        <button class="secondary" type="submit">{{ 'Mark sold out' if item.available else 'Mark available' }}</button>
+      </form>
+      <a class="btn" href="{{ url_for('merchant_product_edit', item_id=item.id) }}">Edit</a>
+      <form method="post" action="{{ url_for('merchant_product_remove', item_id=item.id) }}"
+            onsubmit="return confirm('Remove {{ item.name|e }} from your menu? Past orders keep their details.')">
+        <button class="danger" type="submit">Remove</button>
+      </form>
+    </div>
+  </div>
+{% else %}
+  <p class="muted">You have no products yet. Add your first one above.</p>
+{% endfor %}
+{% endblock %}
