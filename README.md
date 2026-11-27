@@ -1,4 +1,4 @@
-# CanteenGo (Flask, version 2)
+# CanteenGo
 
 A canteen pre-order website for university students. Students create an account, pick a stall on the map, pre-order (with options like size) for a pickup time, and track the order. Merchants log in with email and password, manage their own products and variations, and update order status. Payment is **not** in the app: students pay the merchant at pickup.
 
