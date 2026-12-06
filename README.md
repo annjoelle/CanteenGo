@@ -1,7 +1,7 @@
 # CanteenGo
 
 Mobile-first web app for preordering food from USTP canteen stalls (CS111 Startup Simulation, Group 1).
-Read `docs/` (PRD Draft 1.0 and the build decisions doc) for scope; **the decisions doc wins where they differ**.
+Read `canteengo-prd.md` (PRD Draft 1.0) and `canteengo-decisions.md` for scope (add them under `docs/`); **the decisions doc wins where they differ**.
 
 **Status: Milestone 1 (project foundation).** Sign-in with demo accounts and a read-only catalogue
 (stalls, categories, cross-stall menu search) backed by PostgreSQL. Cart, checkout, order QR pickup and the
