@@ -1,0 +1,34 @@
+/* CanteenGo design tokens (decisions doc §4). Hex values were sampled from the mockup. */
+:root {
+  --cg-orange: #cf4510; /* primary buttons, active tab, selected stall, brand */
+  --cg-orange-600: #b23a0c;
+  --cg-orange-50: #fdeee6;
+  --cg-cream: #fffbf6; /* app background */
+  --cg-green: #285a40; /* "Open" status, success */
+  --cg-green-50: #e7f0ea;
+  --cg-charcoal: #252b25; /* text, dark promo cards */
+  --cg-panel: #f1efe9; /* search field, map panel, secondary surfaces */
+  --cg-white: #ffffff;
+  --cg-muted: #6b6f68;
+  --cg-border: #e6e1d8;
+  --cg-danger: #b42318;
+  --cg-closed: #8a8d86;
+
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+  --shadow: 0 1px 2px rgb(37 43 37 / 6%), 0 6px 18px rgb(37 43 37 / 7%);
+  --shadow-lg: 0 10px 30px rgb(37 43 37 / 12%);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --nav-h: 64px;
+  --focus: 0 0 0 3px var(--cg-cream), 0 0 0 5px var(--cg-orange);
+}
