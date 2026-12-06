@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { errorMessage, useGetMeQuery, useLoginMutation } from '../api/apiSlice'
 import { Wordmark } from '../components/Logo'
 
@@ -60,6 +60,13 @@ export function LoginPage() {
           {isLoading ? 'Logging in…' : 'Log in'}
         </button>
       </form>
+
+      <p className="center">
+        New to CanteenGo?{' '}
+        <Link to="/signup" state={{ from }} className="link">
+          Create an account
+        </Link>
+      </p>
 
       <details className="demo-accounts">
         <summary>Demo accounts</summary>

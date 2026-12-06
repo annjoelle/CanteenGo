@@ -11,7 +11,9 @@ import { LoginPage } from './pages/LoginPage'
 import { MapPage } from './pages/MapPage'
 import { MenuPage } from './pages/MenuPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { OrderDetailPage } from './pages/OrderDetailPage'
 import { OrdersPage } from './pages/OrdersPage'
+import { SignupPage } from './pages/SignupPage'
 import { StaffPage } from './pages/StaffPage'
 import { StallPage } from './pages/StallPage'
 import './styles/tokens.css'
@@ -27,6 +29,8 @@ const router = createBrowserRouter([
       { path: 'stalls/:stallId', element: <StallPage /> },
       { path: 'cart', element: <CartPage /> },
       { path: 'orders', element: <OrdersPage /> },
+      { path: 'orders/:orderId', element: <OrderDetailPage /> },
+      { path: 'signup', element: <SignupPage /> },
       { path: 'login', element: <LoginPage /> },
       { path: 'account', element: <AccountPage /> },
       { path: 'staff', element: <StaffPage /> },

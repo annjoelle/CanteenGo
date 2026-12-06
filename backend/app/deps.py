@@ -41,7 +41,8 @@ def require_csrf(request: Request, session: Annotated[UserSession, Depends(requi
 def check_origin(request: Request) -> None:
     """Reject cross-site form posts (used where no session exists yet, e.g. sign-in)."""
     origin = request.headers.get("Origin")
-    if origin is not None and origin.rstrip("/") != get_settings().app_origin.rstrip("/"):
+    allowed = {o.strip().rstrip("/") for o in get_settings().app_origin.split(",") if o.strip()}
+    if origin is not None and origin.rstrip("/") not in allowed:
         raise ApiError(403, "bad_origin", "This request came from an unexpected site.")
 
 

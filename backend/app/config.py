@@ -21,6 +21,16 @@ class Settings(BaseSettings):
     # Business timezone for hours and pickup slots
     app_timezone: str = "Asia/Manila"
 
+    # Ordering
+    order_lead_minutes: int = 15  # earliest pickup = now + lead time
+    max_item_quantity: int = 20
+    # Secret used to derive each order's pickup QR token. Required; keep it out of Git.
+    pickup_token_secret: str = ""
+
+    # Sign-up: pattern for the student ID number printed on (and encoded in) the USTP ID.
+    # Default follows the PRD prototype (ten digits); confirm with the Registrar before the pilot.
+    student_number_pattern: str = r"^\d{10}$"
+
     # Demo seed
     demo_password: str | None = None
     slot_interval_minutes: int = 15

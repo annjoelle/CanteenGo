@@ -6,6 +6,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.catalog.schemas import CategoryOut, MenuItemOut, Region, StallOut, StallRef
+from app import clock
 from app.config import get_settings
 from app.models import Category, MenuItem, Stall
 
@@ -16,7 +17,7 @@ def fmt_time(t) -> str:
 
 
 def stall_status(stall: Stall, now: datetime | None = None) -> tuple[str, str]:
-    now_local = (now or datetime.now(get_settings().tz)).astimezone(get_settings().tz)
+    now_local = (now or clock.now()).astimezone(get_settings().tz)
     hours = f"{fmt_time(stall.opens_at)} – {fmt_time(stall.closes_at)}"
     if stall.is_paused:
         return "paused", "Not taking orders"

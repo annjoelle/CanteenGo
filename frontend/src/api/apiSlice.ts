@@ -1,5 +1,21 @@
 import { createApi, fetchBaseQuery, type FetchBaseQueryError } from '@reduxjs/toolkit/query/react'
-import type { Category, MenuItem, MenuQuery, SessionResponse, Stall, StallDetail, ApiErrorBody } from './types'
+import type {
+  ApiErrorBody,
+  Category,
+  CheckoutRequest,
+  MenuItem,
+  MenuQuery,
+  OrderDetail,
+  OrderStatus,
+  OrderSummary,
+  PickupScanResult,
+  PickupSlot,
+  SessionResponse,
+  SignupRequest,
+  Stall,
+  StallDetail,
+  StaffOrder,
+} from './types'
 
 function readCookie(name: string): string | null {
   const match = document.cookie.split('; ').find((c) => c.startsWith(`${name}=`))
@@ -18,7 +34,7 @@ export const api = createApi({
       return headers
     },
   }),
-  tagTypes: ['Session', 'Stall', 'Menu'],
+  tagTypes: ['Session', 'Stall', 'Menu', 'Slots', 'Order', 'StaffQueue'],
   endpoints: (build) => ({
     getStalls: build.query<Stall[], void>({ query: () => '/stalls', providesTags: ['Stall'] }),
     getStall: build.query<StallDetail, number>({
@@ -46,7 +62,47 @@ export const api = createApi({
     }),
     logout: build.mutation<void, void>({
       query: () => ({ url: '/auth/logout', method: 'POST' }),
+      invalidatesTags: ['Session', 'Order', 'StaffQueue'],
+    }),
+    signup: build.mutation<SessionResponse, SignupRequest>({
+      query: (body) => ({ url: '/auth/signup', method: 'POST', body }),
       invalidatesTags: ['Session'],
+    }),
+
+    // Ordering
+    getPickupSlots: build.query<PickupSlot[], number>({
+      query: (stallId) => `/stalls/${stallId}/pickup-slots`,
+      providesTags: (_r, _e, id) => [{ type: 'Slots', id }],
+    }),
+    placeOrder: build.mutation<OrderDetail, CheckoutRequest>({
+      query: (body) => ({ url: '/orders', method: 'POST', body }),
+      invalidatesTags: (_r, _e, body) => ['Order', { type: 'Slots', id: body.stall_id }],
+    }),
+    getMyOrders: build.query<OrderSummary[], void>({ query: () => '/orders', providesTags: ['Order'] }),
+    getMyOrder: build.query<OrderDetail, number>({
+      query: (id) => `/orders/${id}`,
+      providesTags: (_r, _e, id) => [{ type: 'Order', id }],
+    }),
+    cancelMyOrder: build.mutation<OrderDetail, number>({
+      query: (id) => ({ url: `/orders/${id}/cancel`, method: 'POST' }),
+      invalidatesTags: ['Order', 'Slots'],
+    }),
+
+    // Staff
+    getStaffOrders: build.query<StaffOrder[], { stallId: number; scope?: 'active' | 'today' }>({
+      query: ({ stallId, scope = 'active' }) => ({ url: `/staff/stalls/${stallId}/orders`, params: { scope } }),
+      providesTags: ['StaffQueue'],
+    }),
+    changeOrderStatus: build.mutation<
+      StaffOrder,
+      { orderId: number; expected_status: OrderStatus; status: OrderStatus; reason?: string }
+    >({
+      query: ({ orderId, ...body }) => ({ url: `/staff/orders/${orderId}/status`, method: 'PATCH', body }),
+      invalidatesTags: ['StaffQueue', 'Slots'],
+    }),
+    pickupScan: build.mutation<PickupScanResult, { stallId: number; token?: string; code?: string }>({
+      query: ({ stallId, ...body }) => ({ url: `/staff/stalls/${stallId}/pickup-scan`, method: 'POST', body }),
+      invalidatesTags: ['StaffQueue'],
     }),
   }),
 })
@@ -59,7 +115,37 @@ export const {
   useGetMeQuery,
   useLoginMutation,
   useLogoutMutation,
+  useSignupMutation,
+  useGetPickupSlotsQuery,
+  usePlaceOrderMutation,
+  useGetMyOrdersQuery,
+  useGetMyOrderQuery,
+  useCancelMyOrderMutation,
+  useGetStaffOrdersQuery,
+  useChangeOrderStatusMutation,
+  usePickupScanMutation,
 } = api
+
+/** The API's error code (e.g. "price_changed"), if any. */
+export function errorCode(error: unknown): string | undefined {
+  return ((error as { data?: ApiErrorBody } | undefined)?.data)?.error?.code
+}
+
+/** Field-level messages from a 422/409 error, keyed by field name. */
+export function fieldErrors(error: unknown): Record<string, string> {
+  const details = ((error as { data?: ApiErrorBody } | undefined)?.data)?.error?.details
+  if (!Array.isArray(details)) return {}
+  return Object.fromEntries(
+    (details as { field?: string; message?: string }[])
+      .filter((d) => d && typeof d.field === 'string')
+      .map((d) => [d.field as string, d.message ?? '']),
+  )
+}
+
+/** The `details` payload of an API error, typed by the caller. */
+export function errorDetails<T>(error: unknown): T | undefined {
+  return ((error as { data?: ApiErrorBody } | undefined)?.data)?.error?.details as T | undefined
+}
 
 /** Human-readable message from an RTK Query error. */
 export function errorMessage(error: unknown, fallback = 'Something went wrong. Please try again.'): string {

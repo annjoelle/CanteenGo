@@ -1,8 +1,18 @@
 import { Link } from 'react-router'
 import type { MenuItem } from '../api/types'
 import { categoryGlyph, formatPeso } from '../lib'
+import { AddToCart } from './AddToCart'
 
-export function MenuItemCard({ item, showStall = false }: { item: MenuItem; showStall?: boolean }) {
+export function MenuItemCard({
+  item,
+  showStall = false,
+  canOrder = false,
+}: {
+  item: MenuItem
+  showStall?: boolean
+  /** Show Add / stepper: the stall is taking orders. Unavailable items never show it. */
+  canOrder?: boolean
+}) {
   return (
     <article className={`item-card${item.is_available ? '' : ' item-card--unavailable'}`}>
       <div className="item-card__img" aria-hidden="true">
@@ -20,6 +30,7 @@ export function MenuItemCard({ item, showStall = false }: { item: MenuItem; show
           <span className="item-card__price">{formatPeso(item.price)}</span>
           <span className="chip chip--static">{item.category.name}</span>
           {!item.is_available && <span className="tag tag--muted">Unavailable</span>}
+          {canOrder && item.is_available && <AddToCart item={item} stallName={item.stall.name} />}
         </div>
       </div>
     </article>
