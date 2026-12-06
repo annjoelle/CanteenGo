@@ -82,6 +82,10 @@ class User(TimestampMixin, Base):
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     display_name: Mapped[str] = mapped_column(String(120), nullable=False)
     role: Mapped[str] = mapped_column(String(20), nullable=False)
+    # Customer sign-up details (from the USTP ID QR or typed). Kept on the account only:
+    # never copied to orders, staff views, logs or the order QR.
+    student_number: Mapped[str | None] = mapped_column(String(20), unique=True)
+    course: Mapped[str | None] = mapped_column(String(120))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
 
     assignments: Mapped[list[StaffAssignment]] = relationship(back_populates="user")
@@ -225,7 +229,10 @@ class Order(TimestampMixin, Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    reference: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
+    reference: Mapped[str] = mapped_column(
+        String(20), unique=True, nullable=False,
+        server_default=text("'CG-' || nextval('order_reference_seq')"),
+    )
     customer_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
     stall_id: Mapped[int] = mapped_column(ForeignKey("stalls.id", ondelete="RESTRICT"), nullable=False)
     slot_id: Mapped[int] = mapped_column(
@@ -241,7 +248,13 @@ class Order(TimestampMixin, Base):
     pickup_code: Mapped[str] = mapped_column(String(8), nullable=False)
     cancel_reason: Mapped[str | None] = mapped_column(String(300))
 
-    lines: Mapped[list[OrderLine]] = relationship(back_populates="order", cascade="all, delete-orphan")
+    lines: Mapped[list[OrderLine]] = relationship(
+        back_populates="order", cascade="all, delete-orphan", order_by="OrderLine.id"
+    )
+    events: Mapped[list[OrderStatusEvent]] = relationship(order_by="OrderStatusEvent.id")
+    stall: Mapped[Stall] = relationship()
+    slot: Mapped[PickupSlot] = relationship()
+    customer: Mapped[User] = relationship()
 
 
 class OrderLine(Base):

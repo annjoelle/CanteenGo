@@ -1,15 +1,20 @@
 """Sign-in and server-side session logic."""
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
+
+from app import clock
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.models import User, UserSession
+from sqlalchemy.exc import IntegrityError
+
+from app.models import User, UserRole, UserSession
 from app.security import (
     DUMMY_PASSWORD_HASH,
+    hash_password,
     new_token,
     normalize_email,
     token_hash,
@@ -35,7 +40,7 @@ def authenticate(db: Session, email: str, password: str) -> User | None:
 
 
 def create_session(db: Session, user: User) -> IssuedSession:
-    now = datetime.now(UTC)
+    now = clock.now()
     # Housekeeping: drop this user's expired sessions.
     db.execute(delete(UserSession).where(UserSession.user_id == user.id, UserSession.expires_at <= now))
     token, csrf = new_token(), new_token()
@@ -49,9 +54,35 @@ def create_session(db: Session, user: User) -> IssuedSession:
     return IssuedSession(token=token, csrf_token=csrf, expires_at=expires)
 
 
+def create_customer(
+    db: Session, *, email: str, password: str, display_name: str, student_number: str, course: str | None
+) -> User:
+    """Create a self-signed-up student account. Raises ValueError(code) on a duplicate."""
+    email = normalize_email(email)
+    if db.scalar(select(User.id).where(User.email == email)) is not None:
+        raise ValueError("email_taken")
+    if db.scalar(select(User.id).where(User.student_number == student_number)) is not None:
+        raise ValueError("student_number_taken")
+    user = User(
+        email=email,
+        password_hash=hash_password(password),
+        display_name=display_name.strip(),
+        role=UserRole.customer.value,
+        student_number=student_number,
+        course=(course or "").strip() or None,
+    )
+    db.add(user)
+    try:
+        db.flush()
+    except IntegrityError as exc:  # lost a race with an identical sign-up
+        db.rollback()
+        raise ValueError("email_taken") from exc
+    return user
+
+
 def find_session(db: Session, token: str) -> UserSession | None:
     row = db.scalar(select(UserSession).where(UserSession.token_hash == token_hash(token)))
-    if row is None or row.expires_at <= datetime.now(UTC) or not row.user.is_active:
+    if row is None or row.expires_at <= clock.now() or not row.user.is_active:
         return None
     return row
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { errorMessage, useGetCategoriesQuery, useGetMenuQuery, useGetStallsQuery } from '../api/apiSlice'
 import { SearchIcon } from '../components/Icons'
+import { CartBar } from '../components/CartBar'
 import { MenuItemCard } from '../components/MenuItemCard'
 import { EmptyState, ErrorState, Loading } from '../components/States'
 
@@ -44,6 +45,7 @@ export function MenuPage() {
   const stalls = useGetStallsQuery()
   const menu = useGetMenuQuery({ q: q || undefined, category: category || undefined, stall: stall ? Number(stall) : undefined })
   const hasFilters = Boolean(q || category || stall)
+  const accepting = new Set(stalls.data?.filter((s) => s.accepting_orders).map((s) => s.id))
 
   return (
     <div className="page">
@@ -110,8 +112,11 @@ export function MenuPage() {
         </EmptyState>
       )}
       <div className={`grid${menu.isFetching ? ' is-fetching' : ''}`}>
-        {menu.data?.map((item) => <MenuItemCard key={item.id} item={item} showStall />)}
+        {menu.data?.map((item) => (
+          <MenuItemCard key={item.id} item={item} showStall canOrder={accepting.has(item.stall.id)} />
+        ))}
       </div>
+      <CartBar />
     </div>
   )
 }

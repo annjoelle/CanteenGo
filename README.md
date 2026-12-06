@@ -3,9 +3,10 @@
 Mobile-first web app for preordering food from USTP canteen stalls (CS111 Startup Simulation, Group 1).
 Read `canteengo-prd.md` (PRD Draft 1.0) and `canteengo-decisions.md` for scope (add them under `docs/`); **the decisions doc wins where they differ**.
 
-**Status: Milestone 1 (project foundation).** Sign-in with demo accounts and a read-only catalogue
-(stalls, categories, cross-stall menu search) backed by PostgreSQL. Cart, checkout, order QR pickup and the
-stall order queue are Milestone 2.
+**Status: Milestone 2 (one complete order).** Student sign-up (pre-filled by scanning the QR on a USTP ID),
+cart, same-day pickup slots, authoritative checkout, a per-order pickup QR, and the stall order queue where staff
+move orders to Preparing and Ready and hand them over by scanning the customer's QR (or typing its pickup code).
+Next is Milestone 3: interactive map with counter photos, menu editing and pausing orders.
 
 ## Layout
 
@@ -14,6 +15,8 @@ compose.yaml   PostgreSQL 17 (service "db")
 backend/       FastAPI, SQLAlchemy 2, Alembic, psycopg 3 (Python 3.13)
   app/auth/      sign-in and server-side sessions
   app/catalog/   stalls, categories, menu
+  app/orders/    pickup slots, checkout, customer orders, status rules
+  app/staff/     stall queue, status updates, pickup scan
   app/models.py  full schema from PRD §9 + order QR fields (decisions §3)
   app/seed_demo.py  idempotent demo seed
   alembic/       migrations
@@ -31,7 +34,7 @@ frontend/      React + TypeScript + Vite + React Router + Redux Toolkit / RTK Qu
 
 ```bash
 # 1. Repository root: config and database
-cp .env.example .env            # then set your own DEMO_PASSWORD
+cp .env.example .env            # then set DEMO_PASSWORD and PICKUP_TOKEN_SECRET
 docker compose up -d db
 
 # 2. backend/
@@ -63,7 +66,15 @@ All are fictional and use the `DEMO_PASSWORD` from your `.env` (the seed resets 
 | snackcorner@canteengo.test | Staff, Snack Corner |
 | brewgo@canteengo.test | Staff, Brew & Go |
 
-Customer self sign-up is still an open decision (decisions doc §6), so only these pre-created accounts exist for now.
+Students can also create their own account at **/signup**.
+
+### Testing on a phone (camera scanning)
+
+Browsers only allow the camera on HTTPS or `localhost`. To scan QR codes from a phone on the same Wi-Fi:
+
+1. `cd frontend && npm run dev:phone` and note the `https://<your-ip>:5173` address it prints.
+2. Add that address to `APP_ORIGIN` in `.env` (comma-separated), then restart Uvicorn.
+3. Open it on the phone and accept the self-signed certificate warning.
 
 ### Check it works (Milestone 1 exit)
 
@@ -80,9 +91,17 @@ Stall status uses Asia/Manila time, so stalls show **Closed** outside their hour
 | POST | `/auth/login` | Sets an HttpOnly session cookie (`cg_session`) and a CSRF cookie (`cg_csrf`) |
 | GET | `/auth/me` | 401 when signed out; staff get their assigned stalls |
 | POST | `/auth/logout` | Needs header `X-CSRF-Token` matching `cg_csrf` |
+| POST | `/auth/signup` | Student sign-up (name, student ID number, course, email, password); signs in |
 | GET | `/stalls`, `/stalls/{id}` | Region, counter label, landmark, hours, open/closed/paused status; detail includes the menu |
 | GET | `/categories` | |
 | GET | `/menu?q=&category=&stall=` | `q` matches item or stall name; `category` is a slug; `stall` is an ID |
+| GET | `/stalls/{id}/pickup-slots` | Today's slots after the lead time, with remaining capacity |
+| POST | `/orders` | Checkout: `{stall_id, slot_id, items[{menu_item_id, quantity, unit_price}], submission_key}` |
+| GET | `/orders`, `/orders/{id}` | Own orders only; detail includes the pickup QR token and code while collectable |
+| POST | `/orders/{id}/cancel` | Customer, while Placed |
+| GET | `/staff/stalls/{id}/orders?scope=active\|today` | Assigned staff only; never includes the token or student ID |
+| PATCH | `/staff/orders/{id}/status` | `{expected_status, status, reason?}`: Placed→Preparing→Ready, or cancel with a reason |
+| POST | `/staff/stalls/{id}/pickup-scan` | `{token}` or `{code}`: Ready → Collected, once |
 | GET | `/health` | Database check |
 
 Errors use one envelope: `{"error": {"code", "message", "details"}}` (401 no session, 403 forbidden, 404, 409, 422 with field details).
@@ -101,8 +120,15 @@ then exercise sign-in and the catalogue. Set `TEST_DATABASE_URL` to use another 
 
 ## Notes and open decisions
 
-- **Order QR pickup** (replaces the PRD's ID photo/OCR): `orders` already has `pickup_token_hash` (unique) and
-  `pickup_code` (unique among a stall's active orders). No campus ID number is stored anywhere.
+- **Order QR pickup** (replaces the PRD's ID photo/OCR): each order's token is an HMAC of its reference with
+  `PICKUP_TOKEN_SECRET`; only its hash is stored. The QR holds just that token. Collected only happens through a
+  scan or the 4-character pickup code, and only for a Ready order at the right stall.
+- **Checkout integrity:** an advisory lock per (customer, submission key) makes retries return the same order;
+  the slot row is locked while counting capacity (checkout and cancel); status changes are conditional updates
+  with a status event in the same transaction. Tests cover the races.
+- **Student ID number** is stored on the account only (unique), never on orders, staff views, logs or the QR.
+  The format check is `STUDENT_NUMBER_PATTERN` (default: 10 digits). The ID QR reader expects
+  `NAME    ##########    COURSE` (from a team sample); confirm with the Registrar before the pilot.
 - **Pickup policy** is not final. The seed makes 15-minute slots with capacity 10 within each stall's hours for
   today and tomorrow (`SLOT_INTERVAL_MINUTES`, `SLOT_CAPACITY`, `--days`).
 - Stall layout, hours and menus are **labelled sample data**, not real merchants. Counter photos are not added yet.

@@ -1,5 +1,7 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useGetMeQuery } from '../api/apiSlice'
+import { cartCount } from '../app/cartSlice'
+import { useAppSelector } from '../app/store'
 import { CartIcon, HomeIcon, MapIcon, ReceiptIcon, UserIcon } from './Icons'
 import { Wordmark } from './Logo'
 
@@ -11,12 +13,19 @@ const TABS = [
 ]
 
 function Tabs({ className }: { className: string }) {
+  const count = useAppSelector((s) => cartCount(s.cart.lines))
   return (
     <nav className={className} aria-label="Main">
       {TABS.map(({ to, label, icon: Icon, end }) => (
         <NavLink key={to} to={to} end={end} className="tab">
-          <Icon />
-          <span>{label}</span>
+          <span className="tab__icon">
+            <Icon />
+            {to === '/cart' && count > 0 && <span className="tab__badge">{count}</span>}
+          </span>
+          <span>
+            {label}
+            {to === '/cart' && count > 0 && <span className="visually-hidden"> ({count} items)</span>}
+          </span>
         </NavLink>
       ))}
     </nav>

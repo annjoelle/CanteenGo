@@ -16,6 +16,8 @@ TEST_URL = os.environ.get(
 os.environ["DATABASE_URL"] = TEST_URL
 os.environ["DEMO_PASSWORD"] = "test-demo-password"
 os.environ["APP_ORIGIN"] = "http://localhost:5173"
+os.environ["PICKUP_TOKEN_SECRET"] = "test-pickup-secret"
+os.environ["ORDER_LEAD_MINUTES"] = "15"
 
 DEMO_PASSWORD = os.environ["DEMO_PASSWORD"]
 
@@ -58,3 +60,20 @@ def client():
 
 def login(client, email: str, password: str = DEMO_PASSWORD):
     return client.post("/api/v1/auth/login", json={"email": email, "password": password})
+
+
+def new_client():
+    """A fresh signed-out client (its own cookie jar), for multi-user scenarios."""
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    return TestClient(app, base_url="http://localhost")
+
+
+def signed_in(email: str):
+    c = new_client()
+    r = login(c, email)
+    assert r.status_code == 200, r.text
+    c.headers["X-CSRF-Token"] = r.json()["csrf_token"]
+    return c

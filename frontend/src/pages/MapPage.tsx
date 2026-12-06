@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { errorMessage, useGetStallsQuery } from '../api/apiSlice'
 import { StallCard } from '../components/StallCard'
 import { ErrorState, Loading } from '../components/States'
@@ -11,7 +11,13 @@ import { StatusBadge } from '../components/StatusBadge'
  */
 export function MapPage() {
   const { data: stalls, isLoading, error, refetch } = useGetStallsQuery()
-  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [params, setParams] = useSearchParams()
+  // /map?stall=<id> (from an order's "Find pickup counter") opens with that stall selected.
+  const [selectedId, setSelected] = useState<number | null>(params.get('stall') ? Number(params.get('stall')) : null)
+  const setSelectedId = (id: number) => {
+    setSelected(id)
+    setParams({ stall: String(id) }, { replace: true })
+  }
   const selected = stalls?.find((s) => s.id === selectedId) ?? null
 
   return (

@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router'
 import { errorMessage, useGetStallQuery } from '../api/apiSlice'
 import type { MenuItem } from '../api/types'
 import { ChevronLeft, ClockIcon, PinIcon } from '../components/Icons'
+import { CartBar } from '../components/CartBar'
 import { MenuItemCard } from '../components/MenuItemCard'
 import { StallGlyph } from '../components/StallGlyph'
 import { EmptyState, ErrorState, Loading } from '../components/States'
@@ -58,11 +59,12 @@ export function StallPage() {
           </h2>
           <div className="grid">
             {items.map((item) => (
-              <MenuItemCard key={item.id} item={item} />
+              <MenuItemCard key={item.id} item={item} canOrder={stall.accepting_orders} />
             ))}
           </div>
         </section>
       ))}
+      <CartBar />
     </div>
   )
 }
